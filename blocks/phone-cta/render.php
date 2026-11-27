@@ -28,12 +28,20 @@ $show_pc_modal = ! isset( $attributes['showPcModal'] ) || $attributes['showPcMod
 
 $cards = array();
 foreach ( $items as $item ) {
-	if ( ! is_array( $item ) || empty( $item['uuid'] ) ) {
+	if ( ! is_array( $item ) ) {
 		continue;
 	}
 	// カードごとにサービスを変えられる（空ならブロックのサービス）。引く先のマスタとボタン文言が変わる
 	$card_service = Madoguchi_Blocks_Phone_Cta_Services::resolve( isset( $item['service'] ) ? $item['service'] : null, $service );
-	$shop         = $repo->find( $card_service, (string) $item['uuid'] );
+	if ( Madoguchi_Blocks_Phone_Cta_Services::is_manual( $card_service ) ) {
+		// 引越し業者など店舗マスタを持たないサービスは、ブロックに入れた値でカードを作る
+		$shop = Madoguchi_Blocks_Phone_Cta_View::manual_shop( $item );
+		$item['webUrl'] = ''; // 受付時間外の WEB 切り替えは使わない（manual_shop() の説明を参照）
+	} elseif ( empty( $item['uuid'] ) ) {
+		continue;
+	} else {
+		$shop = $repo->find( $card_service, (string) $item['uuid'] );
+	}
 	if ( null === $shop ) {
 		continue; // マスタに無い／非公開の店舗は出さない
 	}
@@ -60,11 +68,7 @@ foreach ( $cards as $c ) {
 	}
 	if ( ! isset( $cross_groups[ $card_service ] ) ) {
 		$cross_groups[ $card_service ] = array(
-			'heading' => madoguchi_blocks_phone_cta_kses(
-				isset( $attributes['crossHeading'] ) && '' !== $attributes['crossHeading']
-					? $attributes['crossHeading']
-					: Madoguchi_Blocks_Phone_Cta_View::cross_heading( $service, $card_service )
-			),
+			'heading' => madoguchi_blocks_phone_cta_kses( madoguchi_blocks_phone_cta_cross_heading( $attributes, $service, $card_service ) ),
 			'cards'   => array(),
 		);
 	}

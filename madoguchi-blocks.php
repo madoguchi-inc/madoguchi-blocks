@@ -124,6 +124,10 @@ function madoguchi_blocks_register() {
 	if ( function_exists( 'madoguchi_blocks_phone_cta_primary_service' ) ) {
 		$editor_data['primaryService'] = madoguchi_blocks_phone_cta_primary_service();
 	}
+	// 店舗マスタを持たず、ブロックで店舗情報を直接入れるサービス（引越しなど）。カードのサービスの選択肢に出す
+	if ( class_exists( 'Madoguchi_Blocks_Phone_Cta_Services' ) ) {
+		$editor_data['phoneCtaManualServices'] = Madoguchi_Blocks_Phone_Cta_Services::MANUAL_KEYS;
+	}
 	if ( ! empty( $editor_data ) ) {
 		wp_localize_script( 'madoguchi-blocks-editor', 'madoguchiBlocksData', $editor_data );
 	}

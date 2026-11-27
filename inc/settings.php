@@ -437,7 +437,7 @@ function madoguchi_blocks_phone_cta_section_intro() {
  */
 function madoguchi_blocks_sanitize_primary_service( $value ) {
 	$value = is_string( $value ) ? trim( $value ) : '';
-	return Madoguchi_Blocks_Phone_Cta_Services::is_valid( $value ) ? $value : '';
+	return isset( Madoguchi_Blocks_Phone_Cta_Services::KEYS[ $value ] ) ? $value : ''; // 店舗マスタを持つサービスだけ（引越しなど手入力のサービスは主サービスにしない）
 }
 
 /**

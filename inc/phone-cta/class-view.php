@@ -147,6 +147,10 @@ class Madoguchi_Blocks_Phone_Cta_View {
 					// ブロックの下に別枠で出すときの見出し
 					'cross_heading'   => '▼ 回収予定の不用品、実は買取できるかもしれません！▼',
 				),
+				// 回収の記事に載せる引越し業者（Figma「引越し動線の追加」2563-78680）
+				'hikkoshi' => array(
+					'cross_heading' => '不用品回収と一緒に、引越しの準備も進めませんか？',
+				),
 			),
 		);
 
@@ -171,10 +175,60 @@ class Madoguchi_Blocks_Phone_Cta_View {
 			'shop_label'           => '{shop}に電話で見積もりを聞く',
 		);
 
+		// 引越し（提携先の引越し業者。店舗マスタは持たずブロックに直接入れる）。
+		// Figma「引越し動線の追加」のボタンは「［業者名］に／引越しの相談をしてみる」で、吹き出しと縦書きタブは無い
+		$hikkoshi = array_merge(
+			$other,
+			array(
+				'balloon'    => '',
+				'free_tag'   => '',
+				'shop_label' => '{shop}に引越しの相談をしてみる',
+			)
+		);
+
 		return array(
 			'kaitori'  => $kaitori,
 			'fuyouhin' => $fuyouhin,
+			'hikkoshi' => $hikkoshi,
 			'other'    => $other,
+		);
+	}
+
+	/**
+	 * 店舗マスタを持たないサービス（引越しなど）のカードを、ブロックに入れた値から
+	 * 店舗マスタと同じ形に組み立てる。card_state() にそのまま渡せる。
+	 *
+	 * - 受付時間は表示用の文言だけ持つ（曜日・時刻の判定はしない）ので、常に受付中として扱う
+	 * - QR コードは店舗マスタ（estima）が作るものなので、ここでは持たない（PC モーダルは番号だけ出す）
+	 * - 電話で相談してもらう導線なので、業者名と電話番号の両方が無ければ出さない（null）。
+	 *   WEB への切り替え（受付時間外の inflow 付きリンク）は estima の店舗向けの仕組みなので使わない
+	 *
+	 * @param array $item ブロック属性 shops[] の 1 要素（name, logoUrl, tel, receptionText, isTollFree）
+	 */
+	public static function manual_shop( array $item ): ?array {
+		$name = isset( $item['name'] ) ? trim( (string) $item['name'] ) : '';
+		$tel  = isset( $item['tel'] ) ? trim( (string) $item['tel'] ) : '';
+		if ( '' === $name || '' === $tel ) {
+			return null;
+		}
+		return array(
+			// 同じ業者を 2 回置いてもモーダルの id は通し番号で分かれる。ここは data 属性用の目印
+			'uuid'             => 'manual-' . substr( md5( $name . '|' . $tel ), 0, 12 ),
+			'name'             => $name,
+			'logo_url'         => isset( $item['logoUrl'] ) ? trim( (string) $item['logoUrl'] ) : '',
+			'lead_text'        => '',
+			'reception_text'   => isset( $item['receptionText'] ) ? trim( (string) $item['receptionText'] ) : '',
+			'is_always_open'   => true,
+			'web_fallback_url' => '',
+			'numbers'          => array(
+				array(
+					'id'           => '',
+					'phone_number' => $tel,
+					// 既定はフリーダイヤル扱い（「通話料はお客様のご負担」を出さない）
+					'is_toll_free' => ! isset( $item['isTollFree'] ) || (bool) $item['isTollFree'],
+					'qr_svg'       => '',
+				),
+			),
 		);
 	}
 
