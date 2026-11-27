@@ -180,9 +180,13 @@ class Madoguchi_Blocks_Phone_Cta_View {
 		$hikkoshi = array_merge(
 			$other,
 			array(
-				'balloon'    => '',
-				'free_tag'   => '',
-				'shop_label' => '{shop}に引越しの相談をしてみる',
+				'balloon'         => '',
+				'free_tag'        => '',
+				'shop_label'      => '{shop}に引越しの相談をしてみる',
+				// 表示する時間帯の外で WEB のボタンに差し替えるときの文言（「{業者}の／WEB無料見積もりはこちら」）
+				'web_label'       => 'WEB無料見積もりはこちら',
+				'web_label_parts' => array( '', 'WEB無料見積もりはこちら' ),
+				'web_shop_label'  => '{shop}のWEB無料見積もりはこちら',
 			)
 		);
 
@@ -201,10 +205,11 @@ class Madoguchi_Blocks_Phone_Cta_View {
 	 * - 表示する時間帯（displayHours）が指定されていれば、その曜日・時刻だけ受付中として扱う。
 	 *   指定が無ければ常に受付中。受付時間の文言（receptionText）は表示用で、判定には使わない
 	 * - QR コードは店舗マスタ（estima）が作るものなので、ここでは持たない（PC モーダルは番号だけ出す）
-	 * - 電話で相談してもらう導線なので、業者名と電話番号の両方が無ければ出さない（null）。
-	 *   WEB への切り替え（受付時間外の inflow 付きリンク）は estima の店舗向けの仕組みなので使わない
+	 * - 電話で相談してもらう導線なので、業者名と電話番号の両方が無ければ出さない（null）
+	 * - 時間外に WEB のボタンへ差し替える先（webUrl）は、時間外の扱いが web のときだけ render.php が残す。
+	 *   提携先の URL なので、estima の店舗のような inflow パラメータは付けない（render.php で外す）
 	 *
-	 * @param array $item ブロック属性 shops[] の 1 要素（name, logoUrl, tel, receptionText, isTollFree, displayHours）
+	 * @param array $item ブロック属性 shops[] の 1 要素（name, logoUrl, tel, receptionText, isTollFree, displayHours, webUrl）
 	 */
 	public static function manual_shop( array $item ): ?array {
 		$name = isset( $item['name'] ) ? trim( (string) $item['name'] ) : '';
@@ -222,7 +227,8 @@ class Madoguchi_Blocks_Phone_Cta_View {
 			'reception_text'   => isset( $item['receptionText'] ) ? trim( (string) $item['receptionText'] ) : '',
 			'is_always_open'   => null === $hours,
 			'hours'            => null === $hours ? array() : $hours,
-			'web_fallback_url' => '',
+			// 時間外に WEB のボタンへ差し替える指定のときだけ使う（render.php が offHours を見て webUrl を渡す）
+			'web_fallback_url' => isset( $item['webUrl'] ) ? trim( (string) $item['webUrl'] ) : '',
 			'numbers'          => array(
 				array(
 					'id'           => '',

@@ -122,6 +122,13 @@ function DisplayHoursFields( { item, set } ) {
 							},
 							{
 								label: __(
+									'WEB のボタンに差し替える',
+									'madoguchi-blocks'
+								),
+								value: 'web',
+							},
+							{
+								label: __(
 									'「現在は受付時間外です」と出す（ボタンはグレー）',
 									'madoguchi-blocks'
 								),
@@ -134,6 +141,22 @@ function DisplayHoursFields( { item, set } ) {
 							'madoguchi-blocks'
 						) }
 					/>
+					{ item.offHours === 'web' && (
+						<TextControl
+							label={ __(
+								'差し替え先の URL',
+								'madoguchi-blocks'
+							) }
+							help={ __(
+								'時間外は「［業者名］のWEB無料見積もりはこちら」のボタンになり、この URL を新しいタブで開きます。空なら時間外はカードを出しません。',
+								'madoguchi-blocks'
+							) }
+							type="url"
+							placeholder="https://"
+							value={ item.webUrl || '' }
+							onChange={ ( webUrl ) => set( { webUrl } ) }
+						/>
+					) }
 				</>
 			) }
 		</>
