@@ -40,7 +40,9 @@
 					"logoUrl": { "type": "string" },
 					"tel": { "type": "string" },
 					"receptionText": { "type": "string" },
-					"isTollFree": { "type": "boolean" }
+					"isTollFree": { "type": "boolean" },
+					"displayHours": { "type": "object" },
+					"offHours": { "type": "string" }
 				}
 			}
 		},

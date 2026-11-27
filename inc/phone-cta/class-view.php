@@ -198,12 +198,13 @@ class Madoguchi_Blocks_Phone_Cta_View {
 	 * 店舗マスタを持たないサービス（引越しなど）のカードを、ブロックに入れた値から
 	 * 店舗マスタと同じ形に組み立てる。card_state() にそのまま渡せる。
 	 *
-	 * - 受付時間は表示用の文言だけ持つ（曜日・時刻の判定はしない）ので、常に受付中として扱う
+	 * - 表示する時間帯（displayHours）が指定されていれば、その曜日・時刻だけ受付中として扱う。
+	 *   指定が無ければ常に受付中。受付時間の文言（receptionText）は表示用で、判定には使わない
 	 * - QR コードは店舗マスタ（estima）が作るものなので、ここでは持たない（PC モーダルは番号だけ出す）
 	 * - 電話で相談してもらう導線なので、業者名と電話番号の両方が無ければ出さない（null）。
 	 *   WEB への切り替え（受付時間外の inflow 付きリンク）は estima の店舗向けの仕組みなので使わない
 	 *
-	 * @param array $item ブロック属性 shops[] の 1 要素（name, logoUrl, tel, receptionText, isTollFree）
+	 * @param array $item ブロック属性 shops[] の 1 要素（name, logoUrl, tel, receptionText, isTollFree, displayHours）
 	 */
 	public static function manual_shop( array $item ): ?array {
 		$name = isset( $item['name'] ) ? trim( (string) $item['name'] ) : '';
@@ -211,6 +212,7 @@ class Madoguchi_Blocks_Phone_Cta_View {
 		if ( '' === $name || '' === $tel ) {
 			return null;
 		}
+		$hours = self::manual_hours( isset( $item['displayHours'] ) ? $item['displayHours'] : null );
 		return array(
 			// 同じ業者を 2 回置いてもモーダルの id は通し番号で分かれる。ここは data 属性用の目印
 			'uuid'             => 'manual-' . substr( md5( $name . '|' . $tel ), 0, 12 ),
@@ -218,7 +220,8 @@ class Madoguchi_Blocks_Phone_Cta_View {
 			'logo_url'         => isset( $item['logoUrl'] ) ? trim( (string) $item['logoUrl'] ) : '',
 			'lead_text'        => '',
 			'reception_text'   => isset( $item['receptionText'] ) ? trim( (string) $item['receptionText'] ) : '',
-			'is_always_open'   => true,
+			'is_always_open'   => null === $hours,
+			'hours'            => null === $hours ? array() : $hours,
 			'web_fallback_url' => '',
 			'numbers'          => array(
 				array(
@@ -230,6 +233,37 @@ class Madoguchi_Blocks_Phone_Cta_View {
 				),
 			),
 		);
+	}
+
+	/**
+	 * ブロックの「表示する時間帯」を、店舗マスタと同じ曜日別の行（Reception::is_open() が読む形）にする。
+	 *
+	 *   displayHours: { enabled: bool, days: [0-6...], start: "HH:MM", end: "HH:MM" }
+	 *   end <= start は日跨ぎ（例 19:00〜翌8:00）。days は日曜 0 始まり
+	 *
+	 * 指定なし・オフ・壊れた値は null（＝常に表示）。曜日が 1 つも無い指定も null にする
+	 * （全部外したつもりで表示が消えるより、常に出るほうが事故が小さい）。
+	 *
+	 * @param mixed $value 属性の値
+	 * @return array<int,array{wday:int,start:string,end:string}>|null
+	 */
+	public static function manual_hours( $value ): ?array {
+		if ( ! is_array( $value ) || empty( $value['enabled'] ) ) {
+			return null;
+		}
+		$start = isset( $value['start'] ) ? (string) $value['start'] : '';
+		$end   = isset( $value['end'] ) ? (string) $value['end'] : '';
+		if ( ! preg_match( '/^([01]?\d|2[0-4]):[0-5]\d$/', $start ) || ! preg_match( '/^([01]?\d|2[0-4]):[0-5]\d$/', $end ) ) {
+			return null;
+		}
+		$days = isset( $value['days'] ) && is_array( $value['days'] ) ? $value['days'] : array();
+		$rows = array();
+		foreach ( array_unique( array_map( 'intval', $days ) ) as $wday ) {
+			if ( $wday >= 0 && $wday <= 6 ) {
+				$rows[] = array( 'wday' => $wday, 'start' => $start, 'end' => $end );
+			}
+		}
+		return empty( $rows ) ? null : $rows;
 	}
 
 	/**

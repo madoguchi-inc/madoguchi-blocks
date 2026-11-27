@@ -46,6 +46,11 @@ foreach ( $items as $item ) {
 		continue; // マスタに無い／非公開の店舗は出さない
 	}
 	$state = Madoguchi_Blocks_Phone_Cta_View::card_state( $shop, $item, $now, $card_service, $host_service );
+	// 手入力のサービスで「表示する時間帯」の外は、既定でカードごと出さない（offHours が closed なら受付時間外の見た目で出す）
+	if ( null !== $state && Madoguchi_Blocks_Phone_Cta_Services::is_manual( $card_service ) && ! $state['is_open']
+		&& ( ! isset( $item['offHours'] ) || 'closed' !== $item['offHours'] ) ) {
+		continue;
+	}
 	if ( null !== $state ) {
 		$cards[] = $state;
 	}

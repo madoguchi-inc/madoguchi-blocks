@@ -691,6 +691,11 @@ export default function Edit( { attributes, setAttributes } ) {
 						'※ 表示側では受付時間で電話／WEB査定ボタンが自動で切り替わります（プレビューは受付時間内の見た目）',
 						'madoguchi-blocks'
 					) }
+					{ shops.some( ( item ) => item.displayHours?.enabled ) &&
+						__(
+							' / 表示する時間帯を指定した業者は、時間外だと表示側に出ません（または受付時間外の見た目になります）',
+							'madoguchi-blocks'
+						) }
 					{ showPcModal &&
 						__(
 							' / PC では押下時に電話番号と QR のモーダルが開きます',
