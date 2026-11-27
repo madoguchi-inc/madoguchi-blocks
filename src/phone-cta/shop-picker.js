@@ -148,7 +148,7 @@ function DisplayHoursFields( { item, set } ) {
 								'madoguchi-blocks'
 							) }
 							help={ __(
-								'時間外は「［業者名］のWEB無料見積もりはこちら」のボタンになり、この URL を新しいタブで開きます。空なら時間外はカードを出しません。',
+								'時間外は「［業者名］のWEB無料見積もり」のボタンになり、この URL を新しいタブで開きます。空なら時間外はカードを出しません。',
 								'madoguchi-blocks'
 							) }
 							type="url"

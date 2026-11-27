@@ -91,8 +91,8 @@ DEFAULT_TEXTS.hikkoshi = {
 	balloon: '',
 	freeTag: '',
 	shopLabel: '{shop}に引越しの相談をしてみる',
-	// 表示する時間帯の外で WEB のボタンに差し替えるときの文言（PHP は {業者}の／WEB無料見積もりはこちら）
-	webLabel: 'WEB無料見積もりはこちら',
+	// 表示する時間帯の外で WEB のボタンに差し替えるときの文言（PHP は {業者}の／WEB無料見積もり）
+	webLabel: 'WEB無料見積もり',
 };
 
 /**

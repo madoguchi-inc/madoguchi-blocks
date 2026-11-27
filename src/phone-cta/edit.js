@@ -693,7 +693,7 @@ export default function Edit( { attributes, setAttributes } ) {
 					) }
 					{ shops.some( ( item ) => item.displayHours?.enabled ) &&
 						__(
-							' / 表示する時間帯を指定した業者は、時間外だと表示側に出ません（または受付時間外の見た目になります）',
+							' / 表示する時間帯を指定した業者は、時間外だと設定に応じて「出さない／WEB のボタン／受付時間外の見た目」になります',
 							'madoguchi-blocks'
 						) }
 					{ showPcModal &&

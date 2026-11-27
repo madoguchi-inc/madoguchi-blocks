@@ -183,10 +183,10 @@ class Madoguchi_Blocks_Phone_Cta_View {
 				'balloon'         => '',
 				'free_tag'        => '',
 				'shop_label'      => '{shop}に引越しの相談をしてみる',
-				// 表示する時間帯の外で WEB のボタンに差し替えるときの文言（「{業者}の／WEB無料見積もりはこちら」）
-				'web_label'       => 'WEB無料見積もりはこちら',
-				'web_label_parts' => array( '', 'WEB無料見積もりはこちら' ),
-				'web_shop_label'  => '{shop}のWEB無料見積もりはこちら',
+				// 表示する時間帯の外で WEB のボタンに差し替えるときの文言（「{業者}の／WEB無料見積もり」）
+				'web_label'       => 'WEB無料見積もり',
+				'web_label_parts' => array( '', 'WEB無料見積もり' ),
+				'web_shop_label'  => '{shop}のWEB無料見積もり',
 			)
 		);
 
