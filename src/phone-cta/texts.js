@@ -58,6 +58,10 @@ export const DEFAULT_TEXTS = {
 				// ブロックの下に別枠で出すときの見出し
 				crossHeading: '▼ 回収予定の不用品、実は買取できるかもしれません！▼',
 			},
+			// 回収の記事に載せる引越し業者（Figma「引越し動線の追加」2563-78680）
+			hikkoshi: {
+				crossHeading: '不用品回収と一緒に、引越しの準備も進めませんか？',
+			},
 		},
 	},
 	other: {
@@ -78,6 +82,15 @@ export const DEFAULT_TEXTS = {
 		footerHasBalloon: true,
 		shopLabel: '{shop}に電話で見積もりを聞く',
 	},
+};
+
+// 引越し（提携先の引越し業者。店舗マスタは持たずブロックに直接入れる）。
+// ボタンは「［業者名］に／引越しの相談をしてみる」で、吹き出しと縦書きタブは無い
+DEFAULT_TEXTS.hikkoshi = {
+	...DEFAULT_TEXTS.other,
+	balloon: '',
+	freeTag: '',
+	shopLabel: '{shop}に引越しの相談をしてみる',
 };
 
 /**

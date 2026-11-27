@@ -1193,3 +1193,215 @@ $pc-modal-tel-bg : var(--pc-modal-tel-bg, var(--pc-lead-bg, #f7f7f7));
 		}
 	}
 }
+
+/*----- ## 引越し業者の別枠（回収の記事に載せる提携先） -----*/
+// Figma「引越し動線の追加」(2563-78680)。PC: 2563-79417 / SP: 2563-78746。
+// 回収・買取と見分けがつくよう新緑の配色（作業者メモ）。地は #e5f6eb、ボタンは白地に緑の枠と緑グラデの文字。
+// 見出しは枠の上辺にかかる緑の吹き出し。SP はロゴ｜紹介文の下にボタン、PC はロゴ｜紹介文｜ボタンの 1 行
+// flow-root: 見出しの負のマージンが枠の外へ相殺されて、枠ごと下がるのを防ぐ
+.phone-cta .phone-cta__cross--hikkoshi {
+	position: relative;
+	display: flow-root;
+	margin-top: 4.8rem;
+	padding: 0 1.6rem 1.6rem;
+	background: #e5f6eb;
+
+	// 吹き出し。枠の上辺から上へはみ出す（Figma SP: 上へ 24px、PC: 上へ 30px）。
+	// 狭い画面で 2 行に折れても下の中身に重ならないよう、絶対配置にせず負のマージンで持ち上げる
+	.phone-cta__cross-heading {
+		position: relative;
+		box-sizing: border-box;
+		width: fit-content;
+		max-width: 100%;
+		margin: -2.4rem auto 1.2rem;
+		padding: 0.4rem 1.6rem;
+		border-radius: 0.4rem;
+		background: linear-gradient(90deg, #0d995c 0%, #61c238 100%);
+		filter: drop-shadow(0 0.2rem 0.2rem rgba(0, 0, 0, 0.2));
+		font-size: 1.4rem;
+		font-weight: 700;
+		line-height: 1.4;
+		text-align: center;
+		color: #fff;
+
+		// 下向きのしっぽ（Figma: 幅 20px・高さ 12px の三角）。グラデの中央の色
+		&::after {
+			content: "";
+			position: absolute;
+			bottom: -0.6rem;
+			left: 50%;
+			width: 0;
+			height: 0;
+			border-top: 0.6rem solid #37ad4a;
+			border-right: 0.8rem solid transparent;
+			border-left: 0.8rem solid transparent;
+			transform: translateX(-50%);
+		}
+	}
+
+	.phone-cta__pr {
+		margin-bottom: 0.4rem;
+	}
+
+	.phone-cta__list {
+		grid-template-columns: minmax(0, 1fr);
+		max-width: none;
+	}
+}
+
+// 回収のブロックの中では、クリームの地の外（白地を挟んだ下）に全幅で出す。
+// 上の白い帯は、ずらした影で地色を塗りつぶして作る（帯の中に吹き出しが乗る）
+.phone-cta[data-service="fuyouhin"] .phone-cta__cross--hikkoshi {
+	margin: 4.8rem -1.6rem -2.4rem;
+	padding: 0 1.6rem 1.6rem;
+	background: #e5f6eb;
+	box-shadow: 0 -4.8rem 0 #fff;
+}
+
+.phone-cta__cross--hikkoshi .phone-cta__card[data-service="hikkoshi"] {
+	--pc-key: #0d995c;
+	--pc-key-dark: #0b7f4c;
+	--pc-btn-bg: #fff;
+	--pc-btn-border: 0.2rem solid #0d995c;
+	--pc-btn-text: #0d995c;
+	--pc-btn-shadow: 0 0 0.6rem rgba(13, 153, 92, 0.4);
+	--pc-btn-shadow-hover: 0 0 0.3rem rgba(13, 153, 92, 0.4);
+	--pc-btn-shadow-sp: 0 0 1.2rem rgba(13, 153, 92, 0.4);
+	--pc-icon: #0d995c;
+	--pc-lead-bg: #fff;
+	// PC モーダルの番号の帯と地も緑にそろえる
+	--pc-num-bg: linear-gradient(90deg, #0d995c 0%, #61c238 100%);
+	--pc-modal-tel-bg: #e5f6eb;
+
+	// カードの枠・影・地は無く、緑の地にそのまま並べる
+	gap: 1.6rem;
+	padding: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
+
+	.phone-cta__intro {
+		flex-direction: row;
+		align-items: center;
+		gap: 1.2rem;
+	}
+
+	.phone-cta__logo-box {
+		flex: 0 0 12rem;
+		width: 12rem;
+		height: auto;
+		min-height: 7.6rem;
+		margin: 0;
+		padding: 0;
+	}
+
+	.phone-cta__logo {
+		width: 100%;
+		max-height: 7.6rem;
+	}
+
+	.phone-cta__lead {
+		flex: 1 1 auto;
+		min-width: 0;
+		padding: 0.8rem;
+		background: #fff;
+	}
+
+	.phone-cta__lead-text {
+		font-size: 1.3rem;
+		color: #000;
+	}
+
+	// 吹き出しと縦書きタブは無い
+	.phone-cta__balloon,
+	.phone-cta__free {
+		display: none;
+	}
+
+	.phone-cta__button {
+		min-height: 6rem;
+		margin-top: 0;
+		padding: 0 1.6rem;
+	}
+
+	// 白地のボタンでは光沢が見えないので止める
+	.phone-cta__button::after {
+		animation: none;
+		background-image: none;
+	}
+
+	// 緑グラデの丸に白抜きの電話アイコン
+	.phone-cta__button .phone-cta__icon {
+		background: linear-gradient(90deg, #0d995c 0%, #61c238 100%);
+		color: #fff;
+	}
+
+	// 文言は緑のグラデーション（Figma: #0d995c → #61c238）
+	.phone-cta__button-label {
+		background: linear-gradient(90deg, #0d995c 0%, #61c238 100%);
+		-webkit-background-clip: text;
+		background-clip: text;
+		color: transparent;
+	}
+
+	.phone-cta__button-body {
+		font-size: 1.6rem;
+	}
+
+	.phone-cta__chevron {
+		border-color: #0d995c;
+	}
+
+	.phone-cta__hours {
+		font-size: 1.1rem;
+		color: #000;
+	}
+}
+
+// PC は「ロゴ｜紹介文｜ボタン」の 1 行（Figma 2563-79426: 175px｜残り｜240px、間 16px）
+@include mq-min(md) {
+	.phone-cta .phone-cta__cross--hikkoshi .phone-cta__cross-heading {
+		margin-top: -3rem;
+		padding: 0.6rem 2.4rem;
+	}
+
+	.phone-cta:not(.phone-cta--sp) .phone-cta__cross--hikkoshi .phone-cta__card {
+		gap: 1.6rem;
+	}
+
+	.phone-cta:not(.phone-cta--sp) .phone-cta__cross--hikkoshi .phone-cta__intro {
+		gap: 1.6rem;
+	}
+
+	.phone-cta:not(.phone-cta--sp) .phone-cta__cross--hikkoshi .phone-cta__logo-box {
+		flex: 0 0 17.5rem;
+		width: 17.5rem;
+		min-height: 7.6rem;
+		padding: 0;
+	}
+
+	// 紹介文は文字の高さだけの白い箱を上下中央に置く（ロゴの高さまで伸ばさない）
+	.phone-cta:not(.phone-cta--sp) .phone-cta__cross--hikkoshi .phone-cta__lead {
+		align-self: center;
+		padding: 0.8rem 1.2rem;
+		background: #fff;
+	}
+
+	.phone-cta:not(.phone-cta--sp) .phone-cta__cross--hikkoshi .phone-cta__lead-text {
+		font-size: 1.2rem;
+	}
+
+	// 紹介文とボタンは同じ幅（Figma ではどちらも残りを半分ずつ）。ロゴ 17.5rem と間 1.6rem×2 を引いた残りの半分
+	.phone-cta:not(.phone-cta--sp) .phone-cta__cross--hikkoshi .phone-cta__action {
+		flex: 0 0 calc((100% - 17.5rem - 3.2rem) / 2);
+	}
+
+	.phone-cta:not(.phone-cta--sp) .phone-cta__cross--hikkoshi .phone-cta__button {
+		min-height: 5.2rem;
+		padding: 0.8rem 1.4rem;
+	}
+
+	.phone-cta:not(.phone-cta--sp) .phone-cta__cross--hikkoshi .phone-cta__button-body {
+		font-size: 1.4rem;
+	}
+}

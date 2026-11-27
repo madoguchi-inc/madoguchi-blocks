@@ -37,6 +37,25 @@ function useRequest( path, enabled ) {
 	return state;
 }
 
+/**
+ * 店舗マスタを持たず、ブロックに店舗情報を直接入れるサービス（引越しなど）。key => 表示名。
+ * PHP 側の Madoguchi_Blocks_Phone_Cta_Services::MANUAL_KEYS を madoguchi-blocks.php が渡す
+ */
+export const MANUAL_SERVICES =
+	( typeof window !== 'undefined' &&
+		window.madoguchiBlocksData?.phoneCtaManualServices ) ||
+	{};
+
+/**
+ * 店舗情報をブロックに直接入れるサービスか
+ *
+ * @param {string} service サービスキー。
+ * @return {boolean} 手入力のサービスなら true。
+ */
+export function isManualService( service ) {
+	return !! service && Object.hasOwn( MANUAL_SERVICES, service );
+}
+
 /** URL 設定済みのサービス一覧 */
 export function useServices() {
 	const { data, loading, error } = useRequest( `${ BASE }/services`, true );
