@@ -28,16 +28,40 @@ $show_pc_modal = ! isset( $attributes['showPcModal'] ) || $attributes['showPcMod
 
 $cards = array();
 foreach ( $items as $item ) {
-	if ( ! is_array( $item ) || empty( $item['uuid'] ) ) {
+	if ( ! is_array( $item ) ) {
 		continue;
 	}
 	// カードごとにサービスを変えられる（空ならブロックのサービス）。引く先のマスタとボタン文言が変わる
 	$card_service = Madoguchi_Blocks_Phone_Cta_Services::resolve( isset( $item['service'] ) ? $item['service'] : null, $service );
-	$shop         = $repo->find( $card_service, (string) $item['uuid'] );
+	if ( Madoguchi_Blocks_Phone_Cta_Services::is_manual( $card_service ) ) {
+		// 引越し業者など店舗マスタを持たないサービスは、ブロックに入れた値でカードを作る
+		// 時間外に WEB のボタンへ差し替えるのは、時間外の扱いを web にしたときだけ
+		$off_hours = isset( $item['offHours'] ) ? (string) $item['offHours'] : 'hide';
+		if ( 'web' !== $off_hours ) {
+			$item['webUrl'] = '';
+		}
+		$shop = Madoguchi_Blocks_Phone_Cta_View::manual_shop( $item );
+	} elseif ( empty( $item['uuid'] ) ) {
+		continue;
+	} else {
+		$shop = $repo->find( $card_service, (string) $item['uuid'] );
+	}
 	if ( null === $shop ) {
 		continue; // マスタに無い／非公開の店舗は出さない
 	}
 	$state = Madoguchi_Blocks_Phone_Cta_View::card_state( $shop, $item, $now, $card_service, $host_service );
+	// 手入力のサービスで「表示する時間帯」の外の扱い（offHours）:
+	//   hide（既定）= カードごと出さない / closed = 受付時間外の見た目 / web = WEB のボタンに差し替え（URL が無ければ出さない）
+	if ( null !== $state && Madoguchi_Blocks_Phone_Cta_Services::is_manual( $card_service ) && ! $state['is_open'] ) {
+		$keep = 'closed' === $off_hours || ( 'web' === $off_hours && 'web' === $state['mode'] );
+		if ( ! $keep ) {
+			continue;
+		}
+		if ( 'web' === $state['mode'] ) {
+			// 提携先の URL は入れたまま使う（card_state() が付ける inflow を外す）
+			$state['fallback_url'] = trim( (string) $item['webUrl'] );
+		}
+	}
 	if ( null !== $state ) {
 		$cards[] = $state;
 	}
@@ -60,11 +84,7 @@ foreach ( $cards as $c ) {
 	}
 	if ( ! isset( $cross_groups[ $card_service ] ) ) {
 		$cross_groups[ $card_service ] = array(
-			'heading' => madoguchi_blocks_phone_cta_kses(
-				isset( $attributes['crossHeading'] ) && '' !== $attributes['crossHeading']
-					? $attributes['crossHeading']
-					: Madoguchi_Blocks_Phone_Cta_View::cross_heading( $service, $card_service )
-			),
+			'heading' => madoguchi_blocks_phone_cta_kses( madoguchi_blocks_phone_cta_cross_heading( $attributes, $service, $card_service ) ),
 			'cards'   => array(),
 		);
 	}

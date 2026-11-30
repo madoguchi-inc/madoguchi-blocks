@@ -147,6 +147,10 @@ class Madoguchi_Blocks_Phone_Cta_View {
 					// ブロックの下に別枠で出すときの見出し
 					'cross_heading'   => '▼ 回収予定の不用品、実は買取できるかもしれません！▼',
 				),
+				// 回収の記事に載せる引越し業者（Figma「引越し動線の追加」2563-78680）
+				'hikkoshi' => array(
+					'cross_heading' => '不用品回収と一緒に、引越しの準備も進めませんか？',
+				),
 			),
 		);
 
@@ -171,11 +175,101 @@ class Madoguchi_Blocks_Phone_Cta_View {
 			'shop_label'           => '{shop}に電話で見積もりを聞く',
 		);
 
+		// 引越し（提携先の引越し業者。店舗マスタは持たずブロックに直接入れる）。
+		// Figma「引越し動線の追加」のボタンは「［業者名］に／引越しの相談をしてみる」で、吹き出しと縦書きタブは無い
+		$hikkoshi = array_merge(
+			$other,
+			array(
+				'balloon'         => '',
+				'free_tag'        => '',
+				'shop_label'      => '{shop}に引越しの相談をしてみる',
+				// 表示する時間帯の外で WEB のボタンに差し替えるときの文言（「{業者}の／WEB無料見積もり」）
+				'web_label'       => 'WEB無料見積もり',
+				'web_label_parts' => array( '', 'WEB無料見積もり' ),
+				'web_shop_label'  => '{shop}のWEB無料見積もり',
+			)
+		);
+
 		return array(
 			'kaitori'  => $kaitori,
 			'fuyouhin' => $fuyouhin,
+			'hikkoshi' => $hikkoshi,
 			'other'    => $other,
 		);
+	}
+
+	/**
+	 * 店舗マスタを持たないサービス（引越しなど）のカードを、ブロックに入れた値から
+	 * 店舗マスタと同じ形に組み立てる。card_state() にそのまま渡せる。
+	 *
+	 * - 表示する時間帯（displayHours）が指定されていれば、その曜日・時刻だけ受付中として扱う。
+	 *   指定が無ければ常に受付中。受付時間の文言（receptionText）は表示用で、判定には使わない
+	 * - QR コードは店舗マスタ（estima）が作るものなので、ここでは持たない（PC モーダルは番号だけ出す）
+	 * - 電話で相談してもらう導線なので、業者名と電話番号の両方が無ければ出さない（null）
+	 * - 時間外に WEB のボタンへ差し替える先（webUrl）は、時間外の扱いが web のときだけ render.php が残す。
+	 *   提携先の URL なので、estima の店舗のような inflow パラメータは付けない（render.php で外す）
+	 *
+	 * @param array $item ブロック属性 shops[] の 1 要素（name, logoUrl, tel, receptionText, isTollFree, displayHours, webUrl）
+	 */
+	public static function manual_shop( array $item ): ?array {
+		$name = isset( $item['name'] ) ? trim( (string) $item['name'] ) : '';
+		$tel  = isset( $item['tel'] ) ? trim( (string) $item['tel'] ) : '';
+		if ( '' === $name || '' === $tel ) {
+			return null;
+		}
+		$hours = self::manual_hours( isset( $item['displayHours'] ) ? $item['displayHours'] : null );
+		return array(
+			// 同じ業者を 2 回置いてもモーダルの id は通し番号で分かれる。ここは data 属性用の目印
+			'uuid'             => 'manual-' . substr( md5( $name . '|' . $tel ), 0, 12 ),
+			'name'             => $name,
+			'logo_url'         => isset( $item['logoUrl'] ) ? trim( (string) $item['logoUrl'] ) : '',
+			'lead_text'        => '',
+			'reception_text'   => isset( $item['receptionText'] ) ? trim( (string) $item['receptionText'] ) : '',
+			'is_always_open'   => null === $hours,
+			'hours'            => null === $hours ? array() : $hours,
+			// 時間外に WEB のボタンへ差し替える指定のときだけ使う（render.php が offHours を見て webUrl を渡す）
+			'web_fallback_url' => isset( $item['webUrl'] ) ? trim( (string) $item['webUrl'] ) : '',
+			'numbers'          => array(
+				array(
+					'id'           => '',
+					'phone_number' => $tel,
+					// 既定はフリーダイヤル扱い（「通話料はお客様のご負担」を出さない）
+					'is_toll_free' => ! isset( $item['isTollFree'] ) || (bool) $item['isTollFree'],
+					'qr_svg'       => '',
+				),
+			),
+		);
+	}
+
+	/**
+	 * ブロックの「表示する時間帯」を、店舗マスタと同じ曜日別の行（Reception::is_open() が読む形）にする。
+	 *
+	 *   displayHours: { enabled: bool, days: [0-6...], start: "HH:MM", end: "HH:MM" }
+	 *   end <= start は日跨ぎ（例 19:00〜翌8:00）。days は日曜 0 始まり
+	 *
+	 * 指定なし・オフ・壊れた値は null（＝常に表示）。曜日が 1 つも無い指定も null にする
+	 * （全部外したつもりで表示が消えるより、常に出るほうが事故が小さい）。
+	 *
+	 * @param mixed $value 属性の値
+	 * @return array<int,array{wday:int,start:string,end:string}>|null
+	 */
+	public static function manual_hours( $value ): ?array {
+		if ( ! is_array( $value ) || empty( $value['enabled'] ) ) {
+			return null;
+		}
+		$start = isset( $value['start'] ) ? (string) $value['start'] : '';
+		$end   = isset( $value['end'] ) ? (string) $value['end'] : '';
+		if ( ! preg_match( '/^([01]?\d|2[0-4]):[0-5]\d$/', $start ) || ! preg_match( '/^([01]?\d|2[0-4]):[0-5]\d$/', $end ) ) {
+			return null;
+		}
+		$days = isset( $value['days'] ) && is_array( $value['days'] ) ? $value['days'] : array();
+		$rows = array();
+		foreach ( array_unique( array_map( 'intval', $days ) ) as $wday ) {
+			if ( $wday >= 0 && $wday <= 6 ) {
+				$rows[] = array( 'wday' => $wday, 'start' => $start, 'end' => $end );
+			}
+		}
+		return empty( $rows ) ? null : $rows;
 	}
 
 	/**

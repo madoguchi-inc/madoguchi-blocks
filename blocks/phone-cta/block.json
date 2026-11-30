@@ -20,6 +20,7 @@
 		"heading": { "type": "string" },
 		"description": { "type": "string" },
 		"crossHeading": { "type": "string" },
+		"crossHeadings": { "type": "object", "default": {} },
 		"points": {
 			"type": "array",
 			"items": { "type": "string" }
@@ -34,7 +35,14 @@
 					"uuid": { "type": "string" },
 					"numberId": { "type": ["number", "string", "null"] },
 					"leadText": { "type": "string" },
-					"webUrl": { "type": "string" }
+					"webUrl": { "type": "string" },
+					"name": { "type": "string" },
+					"logoUrl": { "type": "string" },
+					"tel": { "type": "string" },
+					"receptionText": { "type": "string" },
+					"isTollFree": { "type": "boolean" },
+					"displayHours": { "type": "object" },
+					"offHours": { "type": "string" }
 				}
 			}
 		},

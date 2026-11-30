@@ -121,7 +121,7 @@ function madoguchi_blocks_phone_cta_kses( $html ) {
 function madoguchi_blocks_phone_cta_primary_service() {
 	$value = get_option( 'madoguchi_blocks_primary_service', '' );
 	$value = is_string( $value ) ? $value : '';
-	return Madoguchi_Blocks_Phone_Cta_Services::is_valid( $value ) ? $value : '';
+	return isset( Madoguchi_Blocks_Phone_Cta_Services::KEYS[ $value ] ) ? $value : ''; // 店舗マスタを持つサービスだけ（引越しなど手入力のサービスは主サービスにしない）
 }
 
 /**
@@ -272,4 +272,27 @@ function madoguchi_blocks_phone_cta_cards_from_param( $param, $default_service =
 		}
 	}
 	return $cards;
+}
+
+/**
+ * 別サービスのカードをまとめた枠の見出し。
+ *
+ * 見出しは枠（サービス）ごとに書き換えられる（属性 crossHeadings: { service: 文言 }）。
+ * 以前は 1 つの crossHeading を全部の枠で共有していたので、その値は買取の枠にだけ使う
+ * （既存の記事は買取の枠しか持たないため、見た目は変わらない）。どちらも無ければ既定文言。
+ *
+ * @param array  $attributes   ブロック属性
+ * @param string $service      ブロックのサービス
+ * @param string $card_service 枠のサービス
+ * @return string 表示用の文言（kses 前）
+ */
+function madoguchi_blocks_phone_cta_cross_heading( array $attributes, $service, $card_service ) {
+	$by_service = isset( $attributes['crossHeadings'] ) && is_array( $attributes['crossHeadings'] ) ? $attributes['crossHeadings'] : array();
+	if ( isset( $by_service[ $card_service ] ) && is_string( $by_service[ $card_service ] ) && '' !== $by_service[ $card_service ] ) {
+		return $by_service[ $card_service ];
+	}
+	if ( 'kaitori' === $card_service && isset( $attributes['crossHeading'] ) && is_string( $attributes['crossHeading'] ) && '' !== $attributes['crossHeading'] ) {
+		return $attributes['crossHeading'];
+	}
+	return Madoguchi_Blocks_Phone_Cta_View::cross_heading( (string) $service, (string) $card_service );
 }

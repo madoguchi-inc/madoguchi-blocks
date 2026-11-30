@@ -21,7 +21,7 @@ import {
 	Button,
 	Notice,
 } from '@wordpress/components';
-import { useServices, useShopDetail } from './use-shops';
+import { useServices, useShopDetail, isManualService } from './use-shops';
 import ShopPicker from './shop-picker';
 import PhoneCtaIcon from './icons';
 import {
@@ -71,11 +71,52 @@ export function cardServiceOf( item, blockService ) {
 }
 const MAX_POINTS = 3;
 
+/**
+ * 店舗マスタを持たないサービス（引越しなど）のカードを、ブロックの値から店舗の形にする。
+ * PHP 側 View::manual_shop() と同じ決め方（業者名と電話番号の両方が要る）。
+ *
+ * @param {Object} item shops[] の 1 要素。
+ * @return {Object|null} 店舗。足りなければ null。
+ */
+function manualShopOf( item ) {
+	const name = String( item.name || '' ).trim();
+	const tel = String( item.tel || '' ).trim();
+	if ( ! name || ! tel ) {
+		return null;
+	}
+	return {
+		name,
+		logo_url: item.logoUrl || '',
+		lead_text: '',
+		reception_text: String( item.receptionText || '' ).trim(),
+		numbers: [ { id: '', phone_number: tel } ],
+	};
+}
+
 function CardPreview( { service, item } ) {
 	const cardService = cardServiceOf( item, service );
 	const texts = textsFor( cardService, PRIMARY_SERVICE );
-	const { shop, loading, error } = useShopDetail( cardService, item.uuid );
-	if ( ! item.uuid ) {
+	const isManual = isManualService( cardService );
+	const detail = useShopDetail( isManual ? '' : cardService, item.uuid );
+	const manualShop = isManual ? manualShopOf( item ) : null;
+	const { shop, loading, error } = isManual
+		? { shop: manualShop, loading: false, error: null }
+		: detail;
+	if ( isManual && ! manualShop ) {
+		return (
+			<li className="phone-cta__card" data-service={ cardService }>
+				<div className="phone-cta__lead">
+					<p className="phone-cta__lead-text">
+						{ __(
+							'サイドバーで業者名と電話番号を入れてください',
+							'madoguchi-blocks'
+						) }
+					</p>
+				</div>
+			</li>
+		);
+	}
+	if ( ! isManual && ! item.uuid ) {
 		return (
 			<li className="phone-cta__card" data-service={ cardService }>
 				<div className="phone-cta__lead">
@@ -175,6 +216,7 @@ export default function Edit( { attributes, setAttributes } ) {
 		description: savedDescription,
 		points: savedPoints,
 		crossHeading,
+		crossHeadings,
 		shops,
 		showPcModal,
 		bannerPreset,
@@ -292,9 +334,22 @@ export default function Edit( { attributes, setAttributes } ) {
 		return acc;
 	}, {} );
 	const crossServices = Object.keys( crossGroups );
-	// 見出しは記事ごとに書き換えられる。未設定ならサービスの組み合わせの既定文言
-	const crossHeadingFor = ( cross ) =>
-		crossHeading ?? crossHeadingText( service, cross );
+	// 見出しは枠（サービス）ごとに書き換えられる。PHP 側 madoguchi_blocks_phone_cta_cross_heading() と同じ決め方。
+	// 以前の 1 つだけの crossHeading は買取の枠にだけ使う（既存の記事は買取の枠しか持たない）
+	const crossHeadingFor = ( cross ) => {
+		const own = crossHeadings?.[ cross ];
+		if ( typeof own === 'string' && own !== '' ) {
+			return own;
+		}
+		if ( cross === 'kaitori' && crossHeading ) {
+			return crossHeading;
+		}
+		return crossHeadingText( service, cross );
+	};
+	const setCrossHeading = ( cross, v ) =>
+		setAttributes( {
+			crossHeadings: { ...( crossHeadings || {} ), [ cross ]: v },
+		} );
 
 	// プレビューに出すバナー（カスタムは選択済み画像、パターンは同梱画像）
 	const bannerPatterns = bannerPatternsFor( service );
@@ -598,7 +653,7 @@ export default function Edit( { attributes, setAttributes } ) {
 									className="phone-cta__cross-heading"
 									value={ crossHeadingFor( cross ) }
 									onChange={ ( v ) =>
-										setAttributes( { crossHeading: v } )
+										setCrossHeading( cross, v )
 									}
 									placeholder={ __(
 										'別サービスのカードの見出し',
@@ -636,6 +691,11 @@ export default function Edit( { attributes, setAttributes } ) {
 						'※ 表示側では受付時間で電話／WEB査定ボタンが自動で切り替わります（プレビューは受付時間内の見た目）',
 						'madoguchi-blocks'
 					) }
+					{ shops.some( ( item ) => item.displayHours?.enabled ) &&
+						__(
+							' / 表示する時間帯を指定した業者は、時間外だと設定に応じて「出さない／WEB のボタン／受付時間外の見た目」になります',
+							'madoguchi-blocks'
+						) }
 					{ showPcModal &&
 						__(
 							' / PC では押下時に電話番号と QR のモーダルが開きます',
