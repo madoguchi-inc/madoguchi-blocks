@@ -510,7 +510,8 @@ $pc-modal-tel-bg : var(--pc-modal-tel-bg, var(--pc-lead-bg, #f7f7f7));
 	// ボタン文言の 2 片（電話は「おたからやに／電話で査定額を聞く」、WEB は「WEBでカンタン／無料査定はこちら」）。
 	// 前半を block にして常に同じ位置で改行する（Figma と同じ 2 行）
 	&__button-head { display: block; }
-	&__button-tail { display: inline-block; }
+	// pretty: 最後の行に 1〜2 文字だけ落ちる折り返しを避ける（例「…相談す／る」）。未対応のブラウザは今までどおり
+	&__button-tail { display: inline-block; text-wrap: pretty; }
 
 	// 白丸＋中のアイコン。グリフは Figma と同じ比率（22.588 / 32 = 70.6%）で丸に対して相対指定する
 	&__icon {
@@ -934,6 +935,11 @@ $pc-modal-tel-bg : var(--pc-modal-tel-bg, var(--pc-lead-bg, #f7f7f7));
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		max-width: none;
 	}
+
+	// 業者が 1 社だけのときは 2 列の左半分に寄せず、全幅に 1 枚出す
+	.phone-cta[data-service="fuyouhin"].phone-cta--cols-1 > .phone-cta__list {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 
 // 回収のカードは PC でもロゴ左・紹介文右（Figma「回収サービスの回収店舗カード」1920-40605）。
@@ -1215,17 +1221,22 @@ $pc-modal-tel-bg : var(--pc-modal-tel-bg, var(--pc-lead-bg, #f7f7f7));
 		left: 50%;
 		box-sizing: border-box;
 		width: max-content;
-		max-width: calc(100% + 2.4rem);
+		max-width: calc(100% + 3.2rem);
 		margin: -2.4rem 0 1.6rem;
 		transform: translateX(-50%);
-		padding: 0.4rem 1.6rem;
+		padding: 0.4rem 1.2rem;
 		border-radius: 0.4rem;
 		background: linear-gradient(90deg, #0d995c 0%, #61c238 100%);
 		filter: drop-shadow(0 0.2rem 0.2rem rgba(0, 0, 0, 0.2));
-		font-size: 1.4rem;
+		// SP は 13px。iPhone 14（390px）でも 1 行に収まる大きさ（14px だと枠 351px に 9px 足りない）。
+		// さらに狭くて折れるときは、単語の途中（「引越／し」）でなく読点の後ろで折る
+		font-size: 1.3rem;
 		font-weight: 700;
 		line-height: 1.4;
 		text-align: center;
+		word-break: keep-all;
+		overflow-wrap: anywhere;
+		text-wrap: balance;
 		color: #fff;
 
 		// 下向きのしっぽ（Figma: 幅 17px・高さ 9px、吹き出しの下端から 6px 出る。色 #37ad4a）
@@ -1243,13 +1254,10 @@ $pc-modal-tel-bg : var(--pc-modal-tel-bg, var(--pc-lead-bg, #f7f7f7));
 		}
 	}
 
-	// PR 表記は Figma の余白を崩さないよう、枠の右上に重ねる
+	// PR 表記は見出しの下の右端に置く。枠の右上に重ねると、見出しが 2 行になったときに重なる
 	.phone-cta__pr {
-		position: absolute;
-		top: 0.8rem;
-		right: 1.6rem;
 		max-width: none;
-		margin: 0;
+		margin: -1.2rem 0 0.4rem;
 	}
 
 	.phone-cta__list {
@@ -1382,6 +1390,7 @@ $pc-modal-tel-bg : var(--pc-modal-tel-bg, var(--pc-lead-bg, #f7f7f7));
 		margin-top: -3rem;
 		margin-bottom: 1.4rem;
 		padding: 0.8rem 2.4rem;
+		font-size: 1.4rem;
 	}
 
 	.phone-cta[data-service="fuyouhin"]:not(.phone-cta--sp) .phone-cta__cross--hikkoshi {
