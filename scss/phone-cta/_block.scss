@@ -1267,9 +1267,10 @@ $pc-modal-tel-bg : var(--pc-modal-tel-bg, var(--pc-lead-bg, #f7f7f7));
 }
 
 // 回収のブロックの中では、クリームの地の外（白地を挟んだ下）に全幅で出す。
-// 上の白い帯は、ずらした影で地色を塗りつぶして作る（帯の中に吹き出しが乗る）
+// 上の白い帯は、ずらした影で地色を塗りつぶして作る（帯の中に吹き出しが乗る）。
+// 余白（margin-top）は「クリームの地の下の余白 1.6rem＋白い帯 4.8rem」
 .phone-cta[data-service="fuyouhin"] .phone-cta__cross--hikkoshi {
-	margin: 4.8rem -1.6rem 0;
+	margin: 6.4rem -1.6rem 0;
 	padding: 0 1.6rem 1.6rem;
 	background: #e5f6eb;
 	box-shadow: 0 -4.8rem 0 #fff;
@@ -1393,8 +1394,9 @@ $pc-modal-tel-bg : var(--pc-modal-tel-bg, var(--pc-lead-bg, #f7f7f7));
 		font-size: 1.4rem;
 	}
 
+	// クリームの地の下の余白 2.4rem＋白い帯 4.6rem
 	.phone-cta[data-service="fuyouhin"]:not(.phone-cta--sp) .phone-cta__cross--hikkoshi {
-		margin: 4.6rem -2.4rem 0;
+		margin: 7rem -2.4rem 0;
 		box-shadow: 0 -4.6rem 0 #fff;
 
 		&:last-child {
