@@ -23,11 +23,11 @@ class Madoguchi_Blocks_Phone_Cta_Banners {
 	const PATTERNS = array(
 		'kaitori'  => array(
 			'amazon-gift-12000' => array(
-				'label' => 'Amazonギフト券 12,000円分プレゼント中！',
-				'alt'   => 'みんなの買取限定キャンペーン Amazonギフト券12,000円分プレゼント中！',
+				'label' => 'Amazonギフト券 12,000円分 条件達成で必ずもらえる！',
+				'alt'   => 'みんなの買取限定キャンペーン Amazonギフト券12,000円分 条件達成で必ずもらえる！',
 				'link'  => '/campaign/amazon-gift-12000',
-				'pc'    => array( 'file' => 'banner-amazon-gift-12000.png', 'width' => 760, 'height' => 101 ),
-				'sp'    => array( 'file' => 'banner-amazon-gift-12000-sp.png', 'width' => 381, 'height' => 143 ),
+				'pc'    => array( 'file' => 'banner-amazon-gift-12000.png', 'width' => 760, 'height' => 99 ),
+				'sp'    => array( 'file' => 'banner-amazon-gift-12000-sp.png', 'width' => 382, 'height' => 131 ),
 				'modal' => array( 'file' => 'banner-amazon-gift-12000-modal.png', 'width' => 650, 'height' => 106 ),
 			),
 		),
