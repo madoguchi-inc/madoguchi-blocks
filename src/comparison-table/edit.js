@@ -62,6 +62,32 @@ export default function Edit( { attributes, setAttributes, clientId }) {
 		setAttributes({ columns: next });
 	};
 
+	// 列グループ（連続する同じ見出し）の一覧。色はグループ先頭列の groupColor を使う（render.php と同じまとめ方）
+	const columnGroups = columns.reduce( ( acc, col, i ) => {
+		const label = ( col.group || '' ).trim();
+		if ( ! label ) {
+			return acc;
+		}
+		const last = acc[ acc.length - 1 ];
+		if ( last && last.label === label && last.end === i - 1 ) {
+			last.end = i;
+		} else {
+			acc.push({ label, start: i, end: i });
+		}
+		return acc;
+	}, [] );
+
+	// 列 index が属するグループの先頭列（グループ外なら index 自身）
+	const groupStartOf = ( index ) => {
+		const group = columnGroups.find( ( g ) => index >= g.start && index <= g.end );
+		return group ? group.start : index;
+	};
+
+	// グループ見出しの背景色はグループ先頭列に保存する（どの列の設定から変えても効くようにする）
+	const updateGroupColor = ( index, value ) => {
+		updateColumnSetting( groupStartOf( index ), 'groupColor', value || '' );
+	};
+
 	const addColumn = () => {
 		setAttributes({ columns: [ ...columns, { label: '' } ] });
 	};
@@ -210,6 +236,19 @@ export default function Edit( { attributes, setAttributes, clientId }) {
 						label: __( 'CTA下の補足文の文字色（既定）', 'madoguchi-blocks' )
 					} ] : [] ) ] }
 				/>
+				{ 0 < columnGroups.length && (
+					<PanelColorSettings
+						title={ __( 'グループ見出しの背景色', 'madoguchi-blocks' ) }
+						initialOpen={ false }
+						colorSettings={ columnGroups.map( ( group ) => ({
+							value: columns[ group.start ].groupColor,
+							onChange: ( color ) => updateGroupColor( group.start, color ),
+							label: group.label
+						}) ) }
+					>
+						<p className="components-base-control__help">{ __( '未設定は既定色（#f3e3a0）。グループ見出しは各列の ⚙ で設定します。', 'madoguchi-blocks' ) }</p>
+					</PanelColorSettings>
+				) }
 			</InspectorControls>
 
 			<div { ...blockProps }>
@@ -268,7 +307,7 @@ export default function Edit( { attributes, setAttributes, clientId }) {
 							{ col.group && (
 								<span
 									className="comparison-table__col-group-tag"
-									style={ { background: col.groupColor || '#f3e3a0' } }
+									style={ { background: columns[ groupStartOf( index ) ].groupColor || '#f3e3a0' } }
 									title={ __( 'グループ見出し（2段ヘッダーの上段）', 'madoguchi-blocks' ) }
 								>{ col.group }</span>
 							) }
@@ -319,10 +358,10 @@ export default function Edit( { attributes, setAttributes, clientId }) {
 										/>
 										{ col.group && (
 											<>
-												<p className="comparison-table__col-settings-label">{ __( 'グループ見出しの背景色（既定: #f3e3a0・グループ先頭列の設定を使用）', 'madoguchi-blocks' ) }</p>
+												<p className="comparison-table__col-settings-label">{ __( 'グループ見出しの背景色（既定: #f3e3a0・同じグループの全列に適用）', 'madoguchi-blocks' ) }</p>
 												<ColorPalette
-													value={ col.groupColor }
-													onChange={ ( value ) => updateColumnSetting( index, 'groupColor', value || '' ) }
+													value={ columns[ groupStartOf( index ) ].groupColor }
+													onChange={ ( value ) => updateGroupColor( index, value ) }
 													enableAlpha={ false }
 													clearable
 												/>
