@@ -75,6 +75,8 @@ export default function Edit( { attributes, setAttributes, context }) {
 					) }
 				</PanelBody>
 				<PanelColorSettings
+					// テーマが自由な色を禁止していても（不用品テーマの disable-custom-colors 等）、表の色は任意に選べるようにする
+					disableCustomColors={ false }
 					title={ __( 'カラー設定', 'madoguchi-blocks' ) }
 					colorSettings={ [ {
 						value: nameColor,

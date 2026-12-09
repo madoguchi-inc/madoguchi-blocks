@@ -213,6 +213,8 @@ export default function Edit( { attributes, setAttributes, clientId }) {
 					) }
 				</PanelBody>
 				<PanelColorSettings
+					// テーマが自由な色を禁止していても（不用品テーマの disable-custom-colors 等）、表の色は任意に選べるようにする
+					disableCustomColors={ false }
 					title={ __( 'カラー設定', 'madoguchi-blocks' ) }
 					colorSettings={ [ {
 						value: accentColor,
@@ -238,6 +240,8 @@ export default function Edit( { attributes, setAttributes, clientId }) {
 				/>
 				{ 0 < columnGroups.length && (
 					<PanelColorSettings
+						// テーマが自由な色を禁止していても（不用品テーマの disable-custom-colors 等）、表の色は任意に選べるようにする
+						disableCustomColors={ false }
 						title={ __( 'グループ見出しの背景色', 'madoguchi-blocks' ) }
 						initialOpen={ false }
 						colorSettings={ columnGroups.map( ( group ) => ({
@@ -360,6 +364,7 @@ export default function Edit( { attributes, setAttributes, clientId }) {
 											<>
 												<p className="comparison-table__col-settings-label">{ __( 'グループ見出しの背景色（既定: #f3e3a0・同じグループの全列に適用）', 'madoguchi-blocks' ) }</p>
 												<ColorPalette
+													disableCustomColors={ false }
 													value={ columns[ groupStartOf( index ) ].groupColor }
 													onChange={ ( value ) => updateGroupColor( index, value ) }
 													enableAlpha={ false }
@@ -384,6 +389,7 @@ export default function Edit( { attributes, setAttributes, clientId }) {
 										/>
 										<p className="comparison-table__col-settings-label">{ __( '文字色', 'madoguchi-blocks' ) }</p>
 										<ColorPalette
+											disableCustomColors={ false }
 											value={ col.color }
 											onChange={ ( value ) => updateColumnSetting( index, 'color', value || '' ) }
 											enableAlpha={ false }
