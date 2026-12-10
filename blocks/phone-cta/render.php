@@ -184,7 +184,12 @@ if ( '' !== $shops_param ) {
 						<p class="phone-cta__description"><?php echo $description; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
 					<?php endif; ?>
 					<?php if ( $has_heading ) : ?>
-						<h2 class="phone-cta__heading"><?php echo $heading; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></h2>
+						<?php
+						// 見出しタグ（h2）にしない。記事の先頭に置かれると、目次プラグイン（Easy Table of Contents 等）が
+						// これを記事の最初の見出しとみなし、目次を CTA の中に入れ、目次の項目にも載せてしまうため。
+						// p にしておけば文言に関係なく目次の対象から外れ、目次は CTA の直下（本文の最初の見出しの前）に入る。
+						?>
+						<p class="phone-cta__heading"><?php echo $heading; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
 					<?php endif; ?>
 				</div>
 			<?php endif; ?>

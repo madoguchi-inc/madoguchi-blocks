@@ -595,8 +595,9 @@ export default function Edit( { attributes, setAttributes } ) {
 							}
 							placeholder={ __( '小見出し', 'madoguchi-blocks' ) }
 						/>
+						{ /* フロント（render.php）と同じく p。h2 だと目次プラグインが記事の最初の見出しとみなすため */ }
 						<RichText
-							tagName="h2"
+							tagName="p"
 							className="phone-cta__heading"
 							value={ heading }
 							onChange={ ( v ) =>
