@@ -431,6 +431,11 @@ class Madoguchi_Blocks_Phone_Cta_View {
 			if ( empty( $card['uuid'] ) ) {
 				continue;
 			}
+			// 引越し業者など提携先の枠は LP に渡さない（LP は記事のサービスの業者を並べるもの。
+			// 手入力のカードは uuid が仮の値で、マスタから選んだカードも回収業者として並んでしまう）
+			if ( isset( $card['service'] ) && Madoguchi_Blocks_Phone_Cta_Services::is_manual( (string) $card['service'] ) ) {
+				continue;
+			}
 			$part      = (string) $card['uuid'];
 			$number_id = isset( $card['number_id'] ) ? (string) $card['number_id'] : '';
 			if ( '' !== $number_id ) {
