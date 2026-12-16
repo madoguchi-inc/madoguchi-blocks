@@ -13,14 +13,26 @@ class Madoguchi_Blocks_Phone_Cta_Services {
 	);
 
 	/**
-	 * 店舗マスタを持たず、記事のブロックで店舗情報（名前・ロゴ・電話番号など）を直接入れるサービス。
-	 * 提携先の業者を別枠で載せる用途（回収の記事に載せる引越し業者など）。
+	 * 提携先の業者を別枠で載せるサービス（回収の記事に載せる引越し業者など）。
 	 * API URL の設定対象にも、サイトの主サービスの候補にもならない。
+	 *
+	 * 店舗は SOURCE_KEYS の先のサービスの店舗マスタから選ぶ。選んでいないカードは、
+	 * 記事のブロックに入れた店舗情報（名前・ロゴ・電話番号など）で出す（店舗マスタに載る前に作った記事との互換）。
 	 *
 	 * @var array<string,string>
 	 */
 	const MANUAL_KEYS = array(
 		'hikkoshi' => '引越し',
+	);
+
+	/**
+	 * 別のサービスの店舗マスタ（estima の電話CTA API）を借りるサービス。キー => 借りる先のサービス。
+	 * 引越し業者は回収の estima に加盟店として登録し、その電話CTA設定を使う（2026-12-16 決定）。
+	 *
+	 * @var array<string,string>
+	 */
+	const SOURCE_KEYS = array(
+		'hikkoshi' => 'fuyouhin',
 	);
 
 	public static function is_valid( string $key ): bool {
@@ -30,6 +42,17 @@ class Madoguchi_Blocks_Phone_Cta_Services {
 	/** 店舗情報をブロックに直接入れるサービスか */
 	public static function is_manual( string $key ): bool {
 		return isset( self::MANUAL_KEYS[ $key ] );
+	}
+
+	/**
+	 * 店舗マスタを引くときのサービス（API URL とキャッシュのキーに使う）。
+	 * 自前のマスタを持つサービスはそのまま、借りるサービスは借りる先。どちらでもなければ null。
+	 */
+	public static function api_service( string $key ): ?string {
+		if ( isset( self::KEYS[ $key ] ) ) {
+			return $key;
+		}
+		return isset( self::SOURCE_KEYS[ $key ] ) ? self::SOURCE_KEYS[ $key ] : null;
 	}
 
 	public static function label( string $key ): string {

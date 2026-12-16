@@ -187,4 +187,40 @@ class RepositoryTest extends TestCase {
 			$this->assertArrayNotHasKey( 'madoguchi_phone_cta_list_' . $service, $store->transients );
 		}
 	}
+
+	public function test_hikkoshi_uses_fuyouhin_master_and_shares_its_cache(): void {
+		$store = new Fake_Store();
+		$calls = array();
+		$http  = function ( string $url ) use ( &$calls ) {
+			$calls[] = $url;
+			if ( '/v1/phone_ctas' === substr( $url, -strlen( '/v1/phone_ctas' ) ) ) {
+				return array( 'code' => 200, 'body' => '{"shops":[{"uuid":"sakai","name":"サカイ引越センター"}]}' );
+			}
+			return array( 'code' => 200, 'body' => '{"uuid":"sakai","name":"サカイ引越センター","numbers":[]}' );
+		};
+		$repo = new Madoguchi_Blocks_Phone_Cta_Repository( array( 'kaitori' => '', 'fuyouhin' => 'https://api.fuyouhin.example', 'osouji' => '' ), $store, $http );
+
+		$this->assertSame( array( array( 'uuid' => 'sakai', 'name' => 'サカイ引越センター' ) ), $repo->list( 'hikkoshi' ) );
+		$this->assertSame( 'https://api.fuyouhin.example/v1/phone_ctas', $calls[0] );
+		$this->assertArrayHasKey( 'madoguchi_phone_cta_list_fuyouhin', $store->transients, '回収とキャッシュを共有する' );
+		$repo->list( 'fuyouhin' );
+		$this->assertCount( 1, $calls );
+
+		$shop = $repo->find( 'hikkoshi', 'sakai' );
+		$this->assertSame( 'サカイ引越センター', $shop['name'] );
+		$this->assertSame( 'https://api.fuyouhin.example/v1/phone_ctas/sakai', $calls[1] );
+		$this->assertArrayHasKey( 'madoguchi_phone_cta_fuyouhin_sakai', $store->transients );
+
+		// 引越しを指定して消しても、借りる先（回収）のキャッシュが消える
+		$repo->refresh( 'hikkoshi' );
+		$this->assertArrayNotHasKey( 'madoguchi_phone_cta_list_fuyouhin', $store->transients );
+		$this->assertArrayNotHasKey( 'madoguchi_phone_cta_fuyouhin_sakai', $store->transients );
+	}
+
+	public function test_hikkoshi_without_fuyouhin_url_returns_nothing(): void {
+		list( $repo ) = $this->repo( array() );
+		$this->assertSame( array(), $repo->list( 'hikkoshi' ) );
+		$this->assertNull( $repo->find( 'hikkoshi', 'sakai' ) );
+		$this->assertSame( array(), $this->calls );
+	}
 }

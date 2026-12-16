@@ -33,33 +33,42 @@ foreach ( $items as $item ) {
 	}
 	// カードごとにサービスを変えられる（空ならブロックのサービス）。引く先のマスタとボタン文言が変わる
 	$card_service = Madoguchi_Blocks_Phone_Cta_Services::resolve( isset( $item['service'] ) ? $item['service'] : null, $service );
-	if ( Madoguchi_Blocks_Phone_Cta_Services::is_manual( $card_service ) ) {
-		// 引越し業者など店舗マスタを持たないサービスは、ブロックに入れた値でカードを作る
-		// 時間外に WEB のボタンへ差し替えるのは、時間外の扱いを web にしたときだけ
-		$off_hours = isset( $item['offHours'] ) ? (string) $item['offHours'] : 'hide';
+	$is_manual    = Madoguchi_Blocks_Phone_Cta_Services::is_manual( $card_service );
+	$has_uuid     = ! empty( $item['uuid'] );
+	// 引越し業者など提携先の枠は、時間外に WEB のボタンへ差し替えるのを「時間外の扱い」が web のときだけにする
+	$off_hours = isset( $item['offHours'] ) ? (string) $item['offHours'] : 'hide';
+	if ( $is_manual && ! $has_uuid ) {
+		// 店舗マスタから選んでいないカードは、ブロックに入れた値でカードを作る（店舗マスタに載る前に作った記事）
 		if ( 'web' !== $off_hours ) {
 			$item['webUrl'] = '';
 		}
 		$shop = Madoguchi_Blocks_Phone_Cta_View::manual_shop( $item );
-	} elseif ( empty( $item['uuid'] ) ) {
+	} elseif ( ! $has_uuid ) {
 		continue;
 	} else {
+		// 引越しは回収の店舗マスタを借りる（Services::SOURCE_KEYS）。引く先の解決は Repository が行う
 		$shop = $repo->find( $card_service, (string) $item['uuid'] );
+		if ( null !== $shop && $is_manual && 'web' !== $off_hours ) {
+			// マスタに WEB の遷移先があっても、web 指定でなければ使わない（card_state() が WEB に切り替えないように）
+			$item['webUrl']           = '';
+			$shop['web_fallback_url'] = '';
+		}
 	}
 	if ( null === $shop ) {
 		continue; // マスタに無い／非公開の店舗は出さない
 	}
 	$state = Madoguchi_Blocks_Phone_Cta_View::card_state( $shop, $item, $now, $card_service, $host_service );
-	// 手入力のサービスで「表示する時間帯」の外の扱い（offHours）:
+	// 提携先の枠で受付時間（手入力は「表示する時間帯」、マスタは曜日別の受付時間）の外の扱い（offHours）:
 	//   hide（既定）= カードごと出さない / closed = 受付時間外の見た目 / web = WEB のボタンに差し替え（URL が無ければ出さない）
-	if ( null !== $state && Madoguchi_Blocks_Phone_Cta_Services::is_manual( $card_service ) && ! $state['is_open'] ) {
+	if ( null !== $state && $is_manual && ! $state['is_open'] ) {
 		$keep = 'closed' === $off_hours || ( 'web' === $off_hours && 'web' === $state['mode'] );
 		if ( ! $keep ) {
 			continue;
 		}
 		if ( 'web' === $state['mode'] ) {
-			// 提携先の URL は入れたまま使う（card_state() が付ける inflow を外す）
-			$state['fallback_url'] = trim( (string) $item['webUrl'] );
+			// 提携先の URL は入れたまま使う（card_state() が付ける inflow を外す）。空ならマスタの値
+			$web_url = isset( $item['webUrl'] ) ? trim( (string) $item['webUrl'] ) : '';
+			$state['fallback_url'] = '' !== $web_url ? $web_url : trim( (string) ( isset( $shop['web_fallback_url'] ) ? $shop['web_fallback_url'] : '' ) );
 		}
 	}
 	if ( null !== $state ) {

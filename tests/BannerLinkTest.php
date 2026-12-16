@@ -43,6 +43,15 @@ class BannerLinkTest extends TestCase {
 		$this->assertSame( 'aaa,bbb:3@kaitori', $param );
 	}
 
+	public function test_skips_partner_cards_such_as_hikkoshi(): void {
+		// 引越し業者の枠は LP に渡さない（手入力の仮 uuid も、回収のマスタから選んだ uuid も）
+		$param = Madoguchi_Blocks_Phone_Cta_View::shops_param(
+			array( $this->card( 'aaa', '', 'fuyouhin' ), $this->card( 'manual-xxx', '', 'hikkoshi' ), $this->card( 'sakai', '5', 'hikkoshi' ) ),
+			'fuyouhin'
+		);
+		$this->assertSame( 'aaa', $param );
+	}
+
 	public function test_keeps_buyer_urls_unchanged(): void {
 		// 買取の記事（既定=kaitori、全カードも kaitori）は従来どおり uuid[:numberId] だけ
 		$param = Madoguchi_Blocks_Phone_Cta_View::shops_param(

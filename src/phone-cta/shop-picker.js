@@ -3,8 +3,8 @@
  * サイドバー（Task 9）とフッター（Task 10）の両方から使う共通コンポーネント。
  * item: { service, uuid, numberId, leadText, webUrl }（ボタン文言は店名以外サービスごとに固定なので上書き項目は無い）
  * service は空なら「ブロックに従う」。入れるとそのカードだけ別サービスのマスタから店舗を引く。
- * 引越しなど店舗マスタを持たないサービスは、マスタの代わりに
- * { name, logoUrl, tel, receptionText, isTollFree } をここで直接入れる。
+ * 引越しなど提携先の業者のサービスは、別サービスのマスタ（引越しは回収）から店舗を選ぶ。
+ * 選ばない（手入力の）ときは { name, logoUrl, tel, receptionText, isTollFree } をここで直接入れる。
  */
 
 import { __, sprintf } from '@wordpress/i18n';
@@ -112,51 +112,7 @@ function DisplayHoursFields( { item, set } ) {
 							'madoguchi-blocks'
 						) }
 					</p>
-					<SelectControl
-						label={ __( '時間外の表示', 'madoguchi-blocks' ) }
-						value={ item.offHours || 'hide' }
-						options={ [
-							{
-								label: __( 'カードを出さない', 'madoguchi-blocks' ),
-								value: 'hide',
-							},
-							{
-								label: __(
-									'WEB のボタンに差し替える',
-									'madoguchi-blocks'
-								),
-								value: 'web',
-							},
-							{
-								label: __(
-									'「現在は受付時間外です」と出す（ボタンはグレー）',
-									'madoguchi-blocks'
-								),
-								value: 'closed',
-							},
-						] }
-						onChange={ ( offHours ) => set( { offHours } ) }
-						help={ __(
-							'枠の業者がすべて時間外で出ないときは、見出しごと枠を出しません。',
-							'madoguchi-blocks'
-						) }
-					/>
-					{ item.offHours === 'web' && (
-						<TextControl
-							label={ __(
-								'差し替え先の URL',
-								'madoguchi-blocks'
-							) }
-							help={ __(
-								'時間外は「［業者名］のWEB無料見積もり」のボタンになり、この URL を新しいタブで開きます。空なら時間外はカードを出しません。',
-								'madoguchi-blocks'
-							) }
-							type="url"
-							placeholder="https://"
-							value={ item.webUrl || '' }
-							onChange={ ( webUrl ) => set( { webUrl } ) }
-						/>
-					) }
+					<OffHoursFields item={ item } set={ set } />
 				</>
 			) }
 		</>
@@ -164,7 +120,68 @@ function DisplayHoursFields( { item, set } ) {
 }
 
 /**
- * 店舗マスタを持たないサービス（引越しなど）の入力欄。表示側は View::manual_shop() が組み立てる。
+ * 提携先の業者（引越しなど）が受付時間外のときの扱い。PHP 側 render.php が offHours / webUrl を読む。
+ *
+ * @param {Object}   props
+ * @param {Object}   props.item       カード。
+ * @param {Function} props.set        item への部分更新。
+ * @param {boolean}  props.fromMaster 店舗マスタから選んだカードか（WEB の遷移先が空ならマスタの値を使う）。
+ */
+function OffHoursFields( { item, set, fromMaster = false } ) {
+	return (
+		<>
+			<SelectControl
+				label={ __( '時間外の表示', 'madoguchi-blocks' ) }
+				value={ item.offHours || 'hide' }
+				options={ [
+					{
+						label: __( 'カードを出さない', 'madoguchi-blocks' ),
+						value: 'hide',
+					},
+					{
+						label: __( 'WEB のボタンに差し替える', 'madoguchi-blocks' ),
+						value: 'web',
+					},
+					{
+						label: __(
+							'「現在は受付時間外です」と出す（ボタンはグレー）',
+							'madoguchi-blocks'
+						),
+						value: 'closed',
+					},
+				] }
+				onChange={ ( offHours ) => set( { offHours } ) }
+				help={ __(
+					'枠の業者がすべて時間外で出ないときは、見出しごと枠を出しません。',
+					'madoguchi-blocks'
+				) }
+			/>
+			{ item.offHours === 'web' && (
+				<TextControl
+					label={ __( '差し替え先の URL', 'madoguchi-blocks' ) }
+					help={
+						fromMaster
+							? __(
+									'時間外は「［業者名］のWEB無料見積もり」のボタンになり、この URL を新しいタブで開きます。空なら店舗マスタの「時間外の WEB の遷移先」を使い、それも空なら時間外はカードを出しません。',
+									'madoguchi-blocks'
+							  )
+							: __(
+									'時間外は「［業者名］のWEB無料見積もり」のボタンになり、この URL を新しいタブで開きます。空なら時間外はカードを出しません。',
+									'madoguchi-blocks'
+							  )
+					}
+					type="url"
+					placeholder="https://"
+					value={ item.webUrl || '' }
+					onChange={ ( webUrl ) => set( { webUrl } ) }
+				/>
+			) }
+		</>
+	);
+}
+
+/**
+ * 店舗マスタから選ばない（手入力の）提携先の業者の入力欄。表示側は View::manual_shop() が組み立てる。
  *
  * @param {Object}   props
  * @param {Object}   props.item     shops[] の 1 要素。
@@ -267,14 +284,14 @@ export default function ShopPicker( {
 } ) {
 	// カードが自分でサービスを持っていればそれを使い、空ならブロックのサービスに従う
 	const cardService = item.service || service;
-	const isManual = isManualService( cardService );
+	// 提携先の業者（引越しなど）。店舗マスタ（引越しは回収のもの）から選ぶか、選ばずに手入力する
+	const isPartner = isManualService( cardService );
+	// 店舗を選んでいない提携先のカードは手入力（店舗マスタに載る前に作った記事との互換）
+	const isManual = isPartner && ! item.uuid;
 	const { services: apiServices } = useServices();
-	// 店舗マスタのあるサービスに、手入力のサービス（引越しなど）を足して選べるようにする
+	// 店舗マスタのあるサービスに、提携先のサービス（引越しなど）を足して選べるようにする
 	const services = { ...apiServices, ...MANUAL_SERVICES };
-	// 手入力のサービスはマスタを引かない
-	const { shops, loading: listLoading } = useShopList(
-		isManual ? '' : cardService
-	);
+	const { shops, loading: listLoading } = useShopList( cardService );
 	const {
 		shop,
 		loading: detailLoading,
@@ -297,7 +314,12 @@ export default function ShopPicker( {
 	];
 
 	const shopOptions = [
-		{ label: __( '店舗を選択…', 'madoguchi-blocks' ), value: '' },
+		{
+			label: isPartner
+				? __( '選ばずに手入力する', 'madoguchi-blocks' )
+				: __( '店舗を選択…', 'madoguchi-blocks' ),
+			value: '',
+		},
 		...shops.map( ( s ) => ( { label: s.name, value: s.uuid } ) ),
 	];
 	const numberOptions = [
@@ -374,11 +396,7 @@ export default function ShopPicker( {
 					) }
 				/>
 			) }
-			{ isManual && (
-				<ManualShopFields item={ item } onChange={ onChange } />
-			) }
-			{ ! isManual && listLoading && <Spinner /> }
-			{ ! isManual && (
+			{ listLoading && <Spinner /> }
 			<SelectControl
 				label={ __( '店舗', 'madoguchi-blocks' ) }
 				value={ item.uuid || '' }
@@ -386,9 +404,19 @@ export default function ShopPicker( {
 				onChange={ ( uuid ) =>
 					onChange( { ...item, uuid, numberId: null } )
 				}
+				help={
+					isPartner
+						? __(
+								'回収の店舗マスタ（estima の電話CTA設定）から選びます。店名・ロゴ・電話番号・受付時間はマスタの値を使います。',
+								'madoguchi-blocks'
+						  )
+						: undefined
+				}
 			/>
+			{ isManual && (
+				<ManualShopFields item={ item } onChange={ onChange } />
 			) }
-			{ ! isManual && item.uuid && error && (
+			{ item.uuid && error && (
 				<Notice status="warning" isDismissible={ false }>
 					{ __(
 						'この店舗はマスタに存在しないか、非公開です。表示側ではスキップされます。',
@@ -415,7 +443,14 @@ export default function ShopPicker( {
 							} )
 						}
 					/>
-					{ showWebUrl && (
+					{ isPartner && (
+						<OffHoursFields
+							item={ item }
+							set={ ( patch ) => onChange( { ...item, ...patch } ) }
+							fromMaster
+						/>
+					) }
+					{ showWebUrl && ! isPartner && (
 						<TextControl
 							label={ __(
 								'WEB査定のリンク（任意）',

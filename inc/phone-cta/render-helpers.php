@@ -194,10 +194,14 @@ function madoguchi_blocks_phone_cta_walk_blocks( array $blocks, array &$found ) 
 				if ( ! is_array( $item ) || empty( $item['uuid'] ) ) {
 					continue;
 				}
+				$card_service = Madoguchi_Blocks_Phone_Cta_Services::resolve( isset( $item['service'] ) ? $item['service'] : null, $service );
+				if ( Madoguchi_Blocks_Phone_Cta_Services::is_manual( $card_service ) ) {
+					continue; // 引越し業者など提携先の枠は LP に渡さない（View::shops_param() と同じ）
+				}
 				$found[] = array(
 					'uuid'      => (string) $item['uuid'],
 					'number_id' => isset( $item['numberId'] ) && '' !== $item['numberId'] ? (string) $item['numberId'] : '',
-					'service'   => Madoguchi_Blocks_Phone_Cta_Services::resolve( isset( $item['service'] ) ? $item['service'] : null, $service ),
+					'service'   => $card_service,
 				);
 			}
 		}

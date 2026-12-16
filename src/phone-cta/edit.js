@@ -72,7 +72,7 @@ export function cardServiceOf( item, blockService ) {
 const MAX_POINTS = 3;
 
 /**
- * 店舗マスタを持たないサービス（引越しなど）のカードを、ブロックの値から店舗の形にする。
+ * 提携先の業者（引越しなど）で店舗マスタから選んでいないカードを、ブロックの値から店舗の形にする。
  * PHP 側 View::manual_shop() と同じ決め方（業者名と電話番号の両方が要る）。
  *
  * @param {Object} item shops[] の 1 要素。
@@ -96,7 +96,8 @@ function manualShopOf( item ) {
 function CardPreview( { service, item } ) {
 	const cardService = cardServiceOf( item, service );
 	const texts = textsFor( cardService, PRIMARY_SERVICE );
-	const isManual = isManualService( cardService );
+	// 提携先の業者（引越しなど）で店舗マスタから選んでいないカードは手入力の値で出す
+	const isManual = isManualService( cardService ) && ! item.uuid;
 	const detail = useShopDetail( isManual ? '' : cardService, item.uuid );
 	const manualShop = isManual ? manualShopOf( item ) : null;
 	const { shop, loading, error } = isManual
@@ -692,9 +693,14 @@ export default function Edit( { attributes, setAttributes } ) {
 						'※ 表示側では受付時間で電話／WEB査定ボタンが自動で切り替わります（プレビューは受付時間内の見た目）',
 						'madoguchi-blocks'
 					) }
-					{ shops.some( ( item ) => item.displayHours?.enabled ) &&
+					{ shops.some(
+						( item ) =>
+							item.displayHours?.enabled ||
+							( isManualService( cardServiceOf( item, service ) ) &&
+								item.uuid )
+					) &&
 						__(
-							' / 表示する時間帯を指定した業者は、時間外だと設定に応じて「出さない／WEB のボタン／受付時間外の見た目」になります',
+							' / 引越しなど提携先の業者は、時間外だと設定に応じて「出さない／WEB のボタン／受付時間外の見た目」になります',
 							'madoguchi-blocks'
 						) }
 					{ showPcModal &&
