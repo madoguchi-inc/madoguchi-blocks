@@ -49,6 +49,8 @@ class Madoguchi_Blocks_Phone_Cta_Repository {
 		if ( null === $base ) {
 			return array();
 		}
+		// 別サービスのマスタを借りるサービス（引越し → 回収）は、借りる先とキャッシュを共有する
+		$service = (string) Madoguchi_Blocks_Phone_Cta_Services::api_service( $service );
 		$key    = 'madoguchi_phone_cta_list_' . $service;
 		$cached = $this->store->get_transient( $key );
 		if ( self::FAILED === $cached ) {
@@ -85,6 +87,7 @@ class Madoguchi_Blocks_Phone_Cta_Repository {
 		if ( null === $base || ! preg_match( '/^[A-Za-z0-9_-]{1,64}$/', $uuid ) ) {
 			return null;
 		}
+		$service = (string) Madoguchi_Blocks_Phone_Cta_Services::api_service( $service );
 		$key      = 'madoguchi_phone_cta_' . $service . '_' . $uuid;
 		$last_key = 'madoguchi_phone_cta_last_' . $service . '_' . $uuid;
 
@@ -126,6 +129,11 @@ class Madoguchi_Blocks_Phone_Cta_Repository {
 	}
 
 	public function refresh( ?string $service = null ): void {
+		if ( null !== $service ) {
+			// 引越しなど借りているサービスを指定されたら、借りる先（回収）のキャッシュを消す
+			$api_service = Madoguchi_Blocks_Phone_Cta_Services::api_service( $service );
+			$service     = null !== $api_service ? $api_service : $service;
+		}
 		$prefixes = array();
 		if ( null === $service ) {
 			$prefixes[] = 'madoguchi_phone_cta_';
@@ -186,10 +194,12 @@ class Madoguchi_Blocks_Phone_Cta_Repository {
 	}
 
 	private function base_url( string $service ): ?string {
-		if ( ! Madoguchi_Blocks_Phone_Cta_Services::is_valid( $service ) || empty( $this->api_urls[ $service ] ) ) {
+		// 別サービスのマスタを借りるサービス（引越し → 回収）は、借りる先の API URL を使う
+		$api_service = Madoguchi_Blocks_Phone_Cta_Services::api_service( $service );
+		if ( null === $api_service || empty( $this->api_urls[ $api_service ] ) ) {
 			return null;
 		}
-		return rtrim( (string) $this->api_urls[ $service ], '/' ) . '/';
+		return rtrim( (string) $this->api_urls[ $api_service ], '/' ) . '/';
 	}
 
 	private function request( string $url ): array {
